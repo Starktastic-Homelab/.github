@@ -18,7 +18,7 @@ loads for every repo under that folder; each repo's own `CLAUDE.md` has its comm
 
 1. packer `build.yml` (push to `main`, `workflow_dispatch`) builds the template, publishes a release and
    opens PR `packer-build-<run>` in terraform updating `packer-manifest.json`. There is no dispatch here.
-2. Someone merges that PR (or any terraform PR). terraform `apply.yml` (`pull_request_target: closed`)
+2. Someone merges that PR (or any terraform PR). terraform `apply.yml` (`pull_request: closed`)
    applies the saved plan and, if anything changed, sends `repository_dispatch` event
    `infrastructure-changed` with payload key `drained_nodes` to ansible.
 3. ansible `deploy.yml` (`repository_dispatch: infrastructure-changed`, push, `workflow_dispatch`) runs

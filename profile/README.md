@@ -63,7 +63,7 @@ run at once. Path filters are left out of the tables below; each repository's RE
 | Workflow | Runs on | What it does |
 |---|---|---|
 | `validate-and-plan.yml` | pull request | Runs the tests, plans, saves the plan file and comments the plan on the pull request |
-| `apply.yml` | pull request merged, manual | Applies the saved plan under the maintenance lock; dispatches ansible if anything changed |
+| `apply.yml` | pull request closed, manual | Applies the saved plan of a merged pull request under the maintenance lock; dispatches ansible if anything changed; deletes the saved plan |
 | `drift.yml` | daily 08:00 UTC, manual | Plans against the live state; opens, updates or closes a drift issue |
 | `format.yml` | pull request, manual | Formats Terraform, YAML and JSON, and commits the result |
 | `readme-images.yml` | pull request that touches Markdown or `docs/diagrams/` | Checks that every image a Markdown file references exists |
