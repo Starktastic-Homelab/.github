@@ -204,7 +204,7 @@
     <text x="880" y="434">refresh only, never sync</text>
   </g>
   <path class="wire" d="M206 408V442"/><path class="wirehead" d="M206 451l-4.5 -8h9.0z"/>
-  <rect class="chip" x="116" y="452" width="180" height="34" rx="10"/><text class="chipt" x="206" y="474.04" font-size="14" font-weight="700" text-anchor="middle">VM 900 template</text>
+  <rect class="chip" x="116" y="452" width="180" height="34" rx="10"/><text class="chipt" x="206" y="474.04" font-size="14" font-weight="700" text-anchor="middle">Templates 900-902</text>
   <path class="wire" d="M400 408V442"/><path class="wirehead" d="M400 451l-4.5 -8h9.0z"/>
   <rect class="chip" x="348" y="452" width="184" height="34" rx="10"/><text class="chipt" x="440" y="474.04" font-size="14" font-weight="700" text-anchor="middle">3 K3s VMs</text>
   <rect class="wf" x="584" y="474" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="492.55" font-size="13">i915-sriov-upgrade</text><circle class="dot" cx="812" cy="488" r="3.5"/>
@@ -217,7 +217,7 @@
   <use href="#i-argocd" x="890" y="466" width="30" height="30"/>
   <text class="t1" x="930" y="480" font-size="16" font-weight="800">Argo CD</text>
   <text class="t2" x="930" y="498" font-size="12.5">pulls main</text>
-  <text class="t2" x="890" y="528" font-size="12.5">78 apps in 4 sync waves</text>
+  <text class="t2" x="890" y="528" font-size="12.5">77 apps in 4 sync waves</text>
 
   <!-- scheduled or manual -->
   <rect class="wf" x="116" y="644" width="180" height="28" rx="8"/><text class="wft mono" x="126" y="662.55" font-size="13">check-debian-iso</text>
