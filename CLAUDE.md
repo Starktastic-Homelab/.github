@@ -85,7 +85,7 @@ NFS server and path are duplicated in apps and ansible with no single owner. TOD
 - **Live operations** (`kubectl`, `helm`, lock handling) run from the runner, not the workstation.
 - **Renovate:** apps merges itself in windows (leaf 23:00-06:00 Sun night-Fri morning, platform patches Sun-Thu
   18:00-21:00); maintenance that overlaps a window first merges the freeze PR (apps `CLAUDE.md`). packer, terraform
-  and ansible never auto-merge; their PR notes give the merge steps.
+  and ansible never auto-merge; packer and ansible Renovate PR bodies say what a merge triggers.
 
 ## Working across repos
 
