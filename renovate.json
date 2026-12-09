@@ -1,6 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
+  "extends": ["config:recommended"],
+  "timezone": "Asia/Jerusalem",
+  "packageRules": [
+    {
+      "description": "Nothing in this repo is live: its only dependencies are the README image check's action and runner, and that check runs on their PRs. Minor, patch and digest updates merge themselves once it passes; majors stay manual.",
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "automerge": true
+    }
   ]
 }
