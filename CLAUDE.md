@@ -8,23 +8,30 @@ loads for every repo under that folder; each repo's own `CLAUDE.md` has its comm
 
 | Repo | Does | What `main` triggers |
 |---|---|---|
-| `packer` | Debian 13 Proxmox template (VM 900) | push → real build (`build.yml`) |
-| `terraform` | K3s VMs cloned from the template | PR merge → apply (`apply.yml`) |
-| `ansible` | Proxmox host, K3s, ArgoCD bootstrap | push or dispatch → full deploy (`deploy.yml`) |
+| `packer` | Debian 13 Proxmox templates: 900 (base), 901 (k3s) and 902 (storage) | push → real build (`build.yml`) |
+| `terraform` | K3s VMs and the storage VM, cloned from the templates | PR merge → apply (`apply.yml`) |
+| `ansible` | Proxmox host, storage VM, K3s, ArgoCD bootstrap | push or dispatch → full deploy (`deploy.yml`); storage paths or `storage-changed` → storage reconcile (`storage.yml`) |
 | `apps` | ArgoCD GitOps workloads | ArgoCD pulls `main`; push → refresh (`refresh.yaml`) |
 | `.github` | Org profile, diagrams, this file, shared Claude settings | PR → README image check (`readme-images.yml`) |
 
 ## Trigger chain
 
-1. packer `build.yml` (push to `main`, `workflow_dispatch`) builds the template, publishes a release and
-   opens PR `packer-build-<run>` in terraform updating `packer-manifest.json`. There is no dispatch here.
+1. packer `build.yml` (push to `main`, `workflow_dispatch`) builds the base, k3s and storage templates,
+   publishes a release and opens one PR `packer-build-<run>` in terraform. It carries the `k3s` and
+   `storage` entries of `packer-manifest.json`; a failed build keeps its old entry. There is no dispatch here.
 2. Someone merges that PR (or any terraform PR). terraform `apply.yml` (`pull_request: closed`)
-   applies the saved plan and, if anything changed, sends `repository_dispatch` event
-   `infrastructure-changed` with payload key `drained_nodes` to ansible.
+   applies the saved plans of the k3s root and `storage/` and, if the k3s root's apply changed anything, sends
+   `repository_dispatch` event `infrastructure-changed` with payload key `drained_nodes` to ansible. A
+   `storage/` change alone sends nothing (`apply.yml` "Apply the storage root").
 3. ansible `deploy.yml` (`repository_dispatch: infrastructure-changed`, push, `workflow_dispatch`) runs
    `k3s.yml`, installs ArgoCD with a root app on apps `bootstrap/`, and rewrites the org secret
    `KUBECONFIG_RAW` for terraform and apps.
 4. ArgoCD reconciles apps `main` through RollingSync; apps `refresh.yaml` refreshes touched apps on push.
+
+Storage VM (ADR 0017): apps `storage-dispatch.yaml` sends `repository_dispatch` event `storage-changed` to
+ansible when `retained-volumes.json` changes on `main`. ansible `storage.yml` reconciles the storage VM on that
+event, hourly (`5 * * * *`), on push and on `workflow_dispatch`; `storage-expiry.yml` runs daily (`5 10 * * *`).
+GitHub drops most scheduled runs, so a pve timer (`roles/proxmox_workflow_dispatch`) dispatches both as a backstop.
 
 Side channels: packer and ansible `i915-compat.yml` read each other's i915 pins from `main`; terraform
 `drift.yml` (daily) and packer `check-debian-iso.yml` (weekly) open issues and PRs; ansible
@@ -38,21 +45,27 @@ only `README.md`, `renovate.json` and a few ansible host paths. Put `[skip ci]` 
 
 | Contract | Producer | Consumer |
 |---|---|---|
-| Image manifest | packer `build.pkr.hcl`, `config.pkr.hcl`, `.github/workflows/build.yml` | terraform `packer-manifest.json`, `.github/workflows/{apply,validate-and-plan,drift}.yml`, `variables.tf` |
+| Image manifest | packer `build-k3s.pkr.hcl`, `config.pkr.hcl`, `scripts/merge-manifest.sh`, `.github/workflows/build.yml` | terraform `packer-manifest.json`, `.github/workflows/{apply,validate-and-plan,drift}.yml`, `variables.tf`, `scripts/maintenance_apply.py` (reads `variables.base_vm_name`), `scripts/check_clone_source.py`; the `k3s` entry's `vm_name` is the k3s replace trigger and the template name check |
+| k3s image | packer `variables.pkr.hcl` `k3s_vm_id` (901, built by `build-k3s.pkr.hcl`) | terraform `terraform.tfvars` `k3s_template_vmid`; pinned there, not read from the manifest's `artifact_id` as the storage image is; `scripts/check_clone_source.py` checks that its PVE name equals `base_vm_name`; `scripts/maintenance_apply.py` (reads `k3s_template_vmid` from `terraform.tfvars` as a bare integer) |
 | Apply → deploy dispatch | terraform `.github/workflows/apply.yml`, `scripts/maintenance_apply.py` | ansible `.github/workflows/deploy.yml`, `k3s.yml` |
-| VM tags, SSH address | terraform `main.tf` | ansible `inventory/proxmox.yml` |
+| VM tags, SSH address | terraform `main.tf`, `modules/vm/main.tf`, `storage/main.tf`, written by bpg `tags` and `initialization.ip_config` | ansible `inventory/proxmox.yml` (tag groups, including `storage`; `ansible_host` from `proxmox_ipconfig0`) |
 | Maintenance lock | ansible `scripts/maintenance_lock.py` | terraform `.github/workflows/{apply,validate-and-plan}.yml`, `scripts/maintenance_apply.py`; ansible `.github/workflows/deploy.yml`, `roles/k3s_node_retirement/` |
 | `KUBECONFIG_RAW` | ansible `.github/workflows/deploy.yml` (`handoff` job) | terraform `.github/workflows/apply.yml`; apps `.github/workflows/refresh.yaml` |
 | storage-cutover kubeconfig (ADR 0017, migration-only) | ansible `.github/workflows/deploy.yml` (`storage-cutover-kubeconfig` job), `scripts/storage_cutover_kubeconfig.py`; ServiceAccount, ClusterRoles and ClusterRoleBinding in apps `infrastructure/system/democratic-csi/manifests/storage-cutover.yaml`, its namespaced RoleBindings in apps `infrastructure/base-configs/templates/storage-cutover-rolebindings.yaml` (outside the RollingSync) | the migration tool (apps `scripts/storage/migrate_volume.py`) run as root on VM300 with `/var/lib/homelab-maintenance/private/storage-cutover.kubeconfig` |
 | i915 pins and checker | packer `debian.auto.pkrvars.hcl`; ansible `group_vars/proxmox_hosts/i915_sriov.yml`, `roles/i915_sriov/defaults/main.yml` | the other repo's `.github/workflows/i915-compat.yml`; `scripts/i915_compat.py` + test, byte-identical in both |
-| CSI pool, slots, topology | terraform `terraform.tfvars`, `modules/vm/main.tf`; ansible `group_vars/all/proxmox_csi.yml` | apps `infrastructure/system/proxmox-csi/`, `services/operations/kube-prometheus-stack/manifests/proxmox-csi-capacity.yaml` |
-| Retained inventory (schema, claim rule, target IQN prefix) | apps `infrastructure/base-configs/files/retained-volumes.json`, `scripts/check-retained-inventory.py`, `templates/globals.yaml` (`storageTargetIqnPrefix`) | ansible `roles/storage_vm/files/homelab_storage/{inventory,lio}.py`, `storage.yml` (`storage-changed` dispatch); apps `infrastructure/base-configs/templates/retained-volumes.yaml` |
+| Storage image | packer `build-storage.pkr.hcl` manifest (`storage` entry: `artifact_id`, `custom_data.vm_name`) | terraform `scripts/storage_template_env.sh` (`storage_template_vmid`, `storage_template_name`), `scripts/check_clone_source.py` |
+| Storage root disk | packer `source-base.pkr.hcl` `disks` (`disk_size`) | terraform `storage/main.tf` `virtio0` (`size`); must be equal, or the clone moves, grows or fails part-way; `scripts/check_clone_source.py` checks it at create |
+| Retained inventory (schema, id pattern, claim rule, target IQN prefix) | apps `infrastructure/base-configs/files/retained-volumes.json`, `scripts/check-retained-inventory.py` (`ID_PATTERN`), `templates/globals.yaml` (`storageTargetIqnPrefix`), `.github/workflows/storage-dispatch.yaml` | ansible `roles/storage_vm/files/homelab_storage/{inventory,lio}.py` (`inventory.py` `ID_PATTERN`, equal to apps'), `storage.yml` (`storage-changed` dispatch); apps `infrastructure/base-configs/templates/retained-volumes.yaml` |
 | Storage VM data-disk sizes | terraform `storage/terraform.tfvars` (`data_disks`: `size`, `serial` = VG) | apps `scripts/check-retained-inventory.py` (reads terraform `main`) |
+| Startup order | terraform `storage/terraform.tfvars` (`vm_id`) | ansible `group_vars/proxmox_hosts/guest_startup.yml` (`proxmox_guest_startup` key `"101"`) |
+| Storage bridge | ansible `roles/proxmox_storage_bridge/` (`proxmox_storage_bridge_name`) | terraform `storage/terraform.tfvars` (`storage_bridge`), `terraform.tfvars` (`storage_nic.bridge`) |
+| Storage network addresses | terraform `storage/terraform.tfvars` (`storage_ipv4`), `terraform.tfvars` (`storage_nic`) | ansible `group_vars/storage/storage_vm.yml` (`storage_vm_bridge_address` equals `storage_ipv4`; `storage_vm_workers` reads the worker `proxmox_ipconfigN` inside `storage_vm_bridge_subnet`); apps `templates/globals.yaml` (`storagePortal`), `services/operations/kube-prometheus-stack/manifests/storage-vm.yaml` (scrape target, checked by `scripts/check-alert-policy.py`) |
+| Fencer credential | apps `infrastructure/system/democratic-csi/manifests/storage-fencer.yaml` (`storage-fencer-token` Secret) | ansible `storage.yml` (copies the token to `/etc/storage-fencer/`) |
 | ArgoCD root app, notifications, metrics | ansible `roles/bootstrap_cluster/tasks/argocd.yml` (incl. appset/notifications metrics Services, `controller.metrics.application.conditions`) | apps `bootstrap/appsets/`, `infrastructure/configs/templates/argocd/`, `services/operations/kube-prometheus-stack/manifests/custom-rules.yaml` |
 | Sealed-secrets key and cert | ansible `roles/bootstrap_cluster/tasks/main.yml` | apps `scripts/sealed-secrets-cert.pem`, `scripts/seal.sh`; ansible `csi-activation-preflight.yml` (pins apps by SHA) |
-| Worker labels | ansible `roles/k3s_workers/tasks/main.yml` | apps `infrastructure/system/proxmox-csi/values.yaml`, `infrastructure/system/intel-device-operator/manifests/gpu-device-plugin.yaml` |
+| Worker labels | ansible `roles/k3s_workers/tasks/main.yml` | apps `infrastructure/system/democratic-csi/manifests/values.yaml`, `infrastructure/system/intel-device-operator/manifests/gpu-device-plugin.yaml` |
 | Cert backup → restore | apps `infrastructure/base-configs/templates/cert-backup/` | ansible `roles/bootstrap_cluster/tasks/restore-certs.yml` |
-| Backup inputs (dumps, image names, Immich share) | apps `infrastructure/base-configs/templates/{pg-backup,cert-backup}/`, the Immich DB dump, `vm-9999-*` PV names, `main/immich` share; terraform `storage/terraform.tfvars` (`data_disks`: storage VM retained and regen images) | ansible `roles/proxmox_backup/defaults/main.yml` (`proxmox_backup_dump_rules`, `proxmox_backup_excludes`, `proxmox_backup_nfs_sources`), `docs/backup-and-restore.md` |
+| Backup inputs (dumps, image names, Immich share) | apps `infrastructure/base-configs/templates/{pg-backup,cert-backup}/`, the Immich DB dump, the kept `k3s-block` `images/9999/vm-9999-*.raw` images (old Proxmox CSI, until 5.2b), `main/immich` share; terraform `storage/terraform.tfvars` (`data_disks`: storage VM retained and regen images) | ansible `roles/proxmox_backup/defaults/main.yml` (`proxmox_backup_dump_rules`, `proxmox_backup_excludes`, `proxmox_backup_nfs_sources`), `docs/backup-and-restore.md` |
 | NFS server and path | apps `templates/globals.yaml`, `infrastructure/system/nfs-provisioner/values.yaml` | ansible `group_vars/all/vars.yml` |
 | README image check (copies) | `.github` `scripts/check-readme-images.py`, `.github/workflows/readme-images.yml` | the same files in terraform and apps |
 
@@ -60,9 +73,9 @@ only `README.md`, `renovate.json` and a few ansible host paths. Put `[skip ci]` 
 
 | Facts | Owner |
 |---|---|
-| Template image, guest i915 pair, Debian ISO | packer |
-| VM count, sizes, IPs, VMIDs, tags, CSI resource pool | terraform |
-| K3s and kube-vip versions, host i915 pin, CSI slot budget and topology, lock helper, ArgoCD install, host backup (replica pool, restic, timers, crash guard) | ansible |
+| Template images, guest i915 pair, Debian ISO | packer |
+| VM count, sizes, IPs, VMIDs, tags, storage VM VMID, size and data disks | terraform |
+| K3s and kube-vip versions, host i915 pin, storage VM role, fencer and LVM layout, lock helper, ArgoCD install, host backup (replica pool, restic, timers, crash guard) | ansible |
 | Workloads, storage classes and PVs, image versions | apps |
 | Cross-repo overview, diagrams, shared Claude settings | .github |
 

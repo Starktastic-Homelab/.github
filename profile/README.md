@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../docs/diagrams/banner.svg" alt="Starktastic Homelab: infrastructure as code. One server, five repositories, 26 workflows, three K3s nodes, 78 apps.">
+  <img src="../docs/diagrams/banner.svg" alt="Starktastic Homelab: infrastructure as code. One server, five repositories, 26 workflows, three K3s nodes, 77 apps.">
 </p>
 
 <p align="center">
@@ -24,14 +24,14 @@ Each repository owns one stage and hands the next stage exactly one thing.
 
 | Repository | Owns | Hands over |
 |---|---|---|
-| [**packer**](https://github.com/Starktastic-Homelab/packer) | The Debian 13 VM template (VM 900), with the guest GPU driver baked in | A manifest, as a pull request in terraform |
-| [**terraform**](https://github.com/Starktastic-Homelab/terraform) | The K3s VMs: one control plane and two workers cloned from the template | A `repository_dispatch` to ansible |
-| [**ansible**](https://github.com/Starktastic-Homelab/ansible) | The Proxmox host, K3s, and the Argo CD bootstrap | A root app pointing at apps, and the kubeconfig as an organization secret |
-| [**apps**](https://github.com/Starktastic-Homelab/apps) | Every workload: 16 infrastructure apps and 62 services, reconciled by Argo CD | The running platform |
+| [**packer**](https://github.com/Starktastic-Homelab/packer) | The Debian 13 VM templates: base (VM 900), K3s (VM 901, with the guest GPU driver baked in) and storage (VM 902) | A manifest, as a pull request in terraform |
+| [**terraform**](https://github.com/Starktastic-Homelab/terraform) | The K3s VMs (one control plane and two workers) and the storage VM, cloned from the templates | A `repository_dispatch` to ansible |
+| [**ansible**](https://github.com/Starktastic-Homelab/ansible) | The Proxmox host, the storage VM, K3s, and the Argo CD bootstrap | A root app pointing at apps, and the kubeconfig as an organization secret |
+| [**apps**](https://github.com/Starktastic-Homelab/apps) | Every workload: 15 infrastructure apps and 62 services, reconciled by Argo CD | The running platform |
 | [**.github**](https://github.com/Starktastic-Homelab/.github) | This page and the cross-repo contracts | |
 
 The only manual step is the merge. Merging the manifest pull request replaces the three K3s VMs with
-clones of the new image, the deploy reinstalls K3s on them, and Argo CD brings back all 78 apps from Git
+clones of the new image, the deploy reinstalls K3s on them, and Argo CD brings back all 77 apps from Git
 in four ordered waves.
 
 ## Every workflow, one map
@@ -49,8 +49,8 @@ run at once. Path filters are left out of the tables below; each repository's RE
 
 | Workflow | Runs on | What it does |
 |---|---|---|
-| `build.yml` | push to `main`, manual | Builds the template, publishes a release, opens the manifest pull request in terraform |
-| `validate.yml` | pull request | Validates the Packer template |
+| `build.yml` | push to `main`, manual | Builds the base, K3s and storage templates, publishes a release, opens the manifest pull request in terraform |
+| `validate.yml` | pull request | Validates the Packer templates |
 | `i915-compat.yml` | pull request, manual | Checks the guest GPU driver pin against the host pin in ansible |
 | `format.yml` | pull request, manual | Formats HCL, YAML, JSON and shell, and commits the result |
 | `check-debian-iso.yml` | Fridays 09:00 UTC, manual | Opens a pull request when Debian publishes a new ISO |
@@ -71,7 +71,7 @@ run at once. Path filters are left out of the tables below; each repository's RE
 </details>
 
 <details>
-<summary><b>ansible</b>: 10 workflows</summary>
+<summary><b>ansible</b>: 15 workflows</summary>
 
 | Workflow | Runs on | What it does |
 |---|---|---|
@@ -84,12 +84,17 @@ run at once. Path filters are left out of the tables below; each repository's RE
 | `proxmox-guest-startup.yml` | push that changes the startup role, manual | Sets guest boot order and the host's crash behaviour |
 | `ser2net.yml` | push that changes the ser2net role, manual | Deploys the Zigbee serial bridge |
 | `i915-acceptance.yml` | manual, or called | Proves GPU acceleration works on the running stack or after a reboot |
-| `csi-activation-preflight.yml` | manual | Read-only check before changing Proxmox CSI storage |
+| `csi-activation-preflight.yml` | manual | Read-only check of the deployment token's Proxmox visibility and sealed-secret recovery |
+| `storage.yml` | dispatch from apps, hourly, push that changes the storage role, manual | Reconciles the storage VM from the retained-volume inventory |
+| `storage-expiry.yml` | daily 10:05 UTC, manual | Deletes removed volumes once their quarantine is over |
+| `storage-bridge.yml` | push that changes the bridge role, manual | Adds the storage bridge on the Proxmox host |
+| `proxmox-workflow-dispatch.yml` | push that changes the timer role, manual | Installs the host timers that dispatch the storage workflows as a backstop |
+| `proxmox-zfs-trim.yml` | push that changes the trim role, manual | Installs the weekly ZFS trim timer on the host |
 
 </details>
 
 <details>
-<summary><b>apps</b>: 5 workflows</summary>
+<summary><b>apps</b>: 6 workflows</summary>
 
 | Workflow | Runs on | What it does |
 |---|---|---|
@@ -98,6 +103,7 @@ run at once. Path filters are left out of the tables below; each repository's RE
 | `format.yaml` | pull request | Formats YAML, JSON and shell, and commits the result |
 | `image-scan.yml` | Mondays 06:00 UTC, manual | Scans the referenced container images with Trivy and uploads the results to the Security tab |
 | `readme-images.yml` | pull request that touches Markdown or `docs/diagrams/` | Checks that every image a Markdown file references exists |
+| `storage-dispatch.yaml` | push that changes the retained-volume inventory | Dispatches `storage-changed` to ansible so the storage VM reconciles now |
 
 </details>
 
@@ -113,7 +119,7 @@ run at once. Path filters are left out of the tables below; each repository's RE
 ## The platform
 
 <p align="center">
-  <img src="../docs/diagrams/platform.svg" alt="Platform layers on one host: 62 services, the cluster platform delivered by Argo CD, six Proxmox guests including the three K3s nodes, and the hardware.">
+  <img src="../docs/diagrams/platform.svg" alt="Platform layers on one host: 62 services, the cluster platform delivered by Argo CD, six Proxmox VMs (the three K3s nodes and the storage VM among them) with three templates, and the hardware.">
 </p>
 
 | Component | What it is |
@@ -124,7 +130,7 @@ run at once. Path filters are left out of the tables below; each repository's RE
 | **Hypervisor** | Proxmox VE on a mirrored pair of SSDs |
 | **VM disks** | NVMe |
 | **NAS** | TrueNAS in a VM with the disk controller passed through: 8× 14 TB HDD in two RAIDz1 pools |
-| **Cluster storage** | Retained block volumes through Proxmox CSI, plus NFS from TrueNAS at `10.9.8.30` |
+| **Cluster storage** | Retained block volumes from a storage VM over iSCSI (ADR 0017), plus NFS from TrueNAS at `10.9.8.30` |
 | **Network** | Management VLAN `10.9.9.0/24` and services VLAN `10.9.8.0/24`; every K3s VM has a NIC in each |
 | **Kubernetes** | K3s v1.37 on three VMs: one control plane behind a kube-vip address, two workers |
 

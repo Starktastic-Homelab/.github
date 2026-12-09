@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="580" viewBox="0 0 1100 580" role="img" aria-labelledby="t d">
   <title id="t">Delivery chain: packer, terraform, ansible, apps</title>
-  <desc id="d">Packer builds a Debian template and opens a manifest pull request in terraform. Merging it applies the plan and sends a repository dispatch to ansible, which installs K3s and Argo CD with a root app on the apps repository. Side channels: packer and ansible check each other's i915 driver pins, and ansible writes the KUBECONFIG_RAW organization secret for terraform and apps.</desc>
+  <desc id="d">Packer builds the Debian templates and opens a manifest pull request in terraform. Merging it applies the plan and sends a repository dispatch to ansible, which installs K3s and Argo CD with a root app on the apps repository. Side channels: packer and ansible check each other's i915 driver pins, and ansible writes the KUBECONFIG_RAW organization secret for terraform and apps.</desc>
   <defs>
     <radialGradient id="ga"><stop offset="0" stop-color="#3B82F6" stop-opacity=".55"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></radialGradient>
     <radialGradient id="gb"><stop offset="0" stop-color="#6366F1" stop-opacity=".45"/><stop offset="1" stop-color="#6366F1" stop-opacity="0"/></radialGradient>
@@ -123,7 +123,7 @@
   <path class="rule" d="M46 246H214"/>
   <text class="t1 mono" x="46" y="274" font-size="15">build.yml</text>
   <text class="t2" x="46" y="296" font-size="14">on push to main</text>
-  <rect class="chip" x="46" y="318" width="168" height="34" rx="10"/><text class="chipt" x="130" y="340.04" font-size="14" font-weight="700" text-anchor="middle">VM 900 template</text>
+  <rect class="chip" x="46" y="318" width="168" height="34" rx="10"/><text class="chipt" x="130" y="340.04" font-size="14" font-weight="700" text-anchor="middle">Templates 900-902</text>
 
   <rect class="card" x="310" y="170" width="200" height="200" rx="20"/><rect class="rim" x="310.5" y="170.5" width="199" height="199" rx="19.5"/>
   <rect class="tile" x="326" y="186" width="44" height="44" rx="13.2"/><use href="#i-terraform" x="334.8" y="194.8" width="26.4" height="26.4"/>
@@ -150,7 +150,7 @@
   <path class="rule" d="M886 246H1054"/>
   <text class="t1 mono" x="886" y="274" font-size="15">refresh.yaml</text>
   <text class="t2" x="886" y="296" font-size="14">Argo CD pulls main</text>
-  <rect class="chip" x="886" y="318" width="168" height="34" rx="10"/><text class="chipt" x="970" y="340.04" font-size="14" font-weight="700" text-anchor="middle">78 apps in 4 waves</text>
+  <rect class="chip" x="886" y="318" width="168" height="34" rx="10"/><text class="chipt" x="970" y="340.04" font-size="14" font-weight="700" text-anchor="middle">77 apps in 4 waves</text>
 
   <path class="edge" d="M232 270H300"/><path class="flow" d="M232 270H300"/><path class="head" d="M309 270l-10 -5.5v11.0z"/>
   <path class="edge" d="M512 270H580"/><path class="flow" d="M512 270H580"/><path class="head" d="M589 270l-10 -5.5v11.0z"/>
@@ -173,7 +173,7 @@
     <text x="786" y="467.5">The deploy hands off to Argo CD</text>
   </g>
   <g class="t2" font-size="15">
-    <text x="40" y="498">build.yml bakes the template, publishes</text>
+    <text x="40" y="498">build.yml bakes the templates, publishes</text>
     <text x="40" y="519">a release and opens packer-build-&lt;run&gt;</text>
     <text x="40" y="540">in terraform. A person merges it.</text>
     <text x="395" y="498">apply.yml applies the saved plan. If</text>
