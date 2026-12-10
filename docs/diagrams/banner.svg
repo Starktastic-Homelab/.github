@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="310" viewBox="0 0 1100 310" role="img" aria-labelledby="t d">
   <title id="t">Starktastic Homelab</title>
-  <desc id="d">Infrastructure as code: one server, five repositories, 26 workflows, three K3s nodes and 77 apps.</desc>
+  <desc id="d">Infrastructure as code: one server, five repositories, 32 workflows, three K3s nodes and 77 apps.</desc>
   <defs>
     <radialGradient id="ga"><stop offset="0" stop-color="#3B82F6" stop-opacity=".55"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></radialGradient>
     <radialGradient id="gb"><stop offset="0" stop-color="#6366F1" stop-opacity=".45"/><stop offset="1" stop-color="#6366F1" stop-opacity="0"/></radialGradient>
@@ -68,7 +68,7 @@
     <rect x="257" y="218" width="184" height="54" rx="16" fill="#FFFFFF" fill-opacity=".06" stroke="#FFFFFF" stroke-opacity=".16"/>
     <text x="277" y="253" font-size="24" font-weight="800" fill="#F5F7FF">5</text><text x="299" y="251">repositories</text>
     <rect x="458" y="218" width="184" height="54" rx="16" fill="#FFFFFF" fill-opacity=".06" stroke="#FFFFFF" stroke-opacity=".16"/>
-    <text x="478" y="253" font-size="24" font-weight="800" fill="#F5F7FF">26</text><text x="515" y="251">workflows</text>
+    <text x="478" y="253" font-size="24" font-weight="800" fill="#F5F7FF">32</text><text x="515" y="251">workflows</text>
     <rect x="659" y="218" width="184" height="54" rx="16" fill="#FFFFFF" fill-opacity=".06" stroke="#FFFFFF" stroke-opacity=".16"/>
     <text x="679" y="253" font-size="24" font-weight="800" fill="#F5F7FF">3</text><text x="701" y="251">K3s nodes</text>
     <rect x="860" y="218" width="184" height="54" rx="16" fill="#FFFFFF" fill-opacity=".06" stroke="#FFFFFF" stroke-opacity=".16"/>
