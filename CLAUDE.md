@@ -65,7 +65,7 @@ only `README.md`, `renovate.json` and a few ansible host paths. Put `[skip ci]` 
 | Worker labels | ansible `roles/k3s_workers/tasks/main.yml` | apps `infrastructure/system/democratic-csi/manifests/values.yaml`, `infrastructure/system/intel-device-operator/manifests/gpu-device-plugin.yaml` |
 | Cert backup → restore | apps `infrastructure/base-configs/templates/cert-backup/` | ansible `roles/bootstrap_cluster/tasks/restore-certs.yml` |
 | Backup inputs (dumps, image names, Immich share) | apps `infrastructure/base-configs/templates/{pg-backup,cert-backup}/`, the Immich DB dump, `main/immich` share; terraform `storage/terraform.tfvars` (`data_disks`: storage VM retained and regen images) | ansible `roles/proxmox_backup/defaults/main.yml` (`proxmox_backup_dump_rules`, `proxmox_backup_excludes`, `proxmox_backup_nfs_sources`), `docs/backup-and-restore.md` |
-| NFS server and path | apps `templates/globals.yaml`, `infrastructure/system/nfs-provisioner/values.yaml` | ansible `group_vars/all/vars.yml` |
+| NFS server and path | ansible `group_vars/all/vars.yml` | apps `templates/globals.yaml`, `infrastructure/system/nfs-provisioner/values.yaml` (hand-kept copies, to be removed) |
 | README image check (copies) | `.github` `scripts/check-readme-images.py`, `.github/workflows/readme-images.yml` | the same files in terraform and apps |
 
 ## Source of truth
@@ -74,11 +74,12 @@ only `README.md`, `renovate.json` and a few ansible host paths. Put `[skip ci]` 
 |---|---|
 | Template images, guest i915 pair, Debian ISO | packer |
 | VM count, sizes, IPs, VMIDs, tags, storage VM VMID, size and data disks | terraform |
-| K3s and kube-vip versions, host i915 pin, storage VM role, fencer and LVM layout, lock helper, ArgoCD install, host backup (replica pool, restic, timers, crash guard) | ansible |
+| K3s and kube-vip versions, host i915 pin, NFS server and path, storage VM role, fencer and LVM layout, lock helper, ArgoCD install, host backup (replica pool, restic, timers, crash guard) | ansible |
 | Workloads, storage classes and PVs, image versions | apps |
 | Cross-repo overview, diagrams, shared Claude settings | .github |
 
-NFS server and path are duplicated in apps and ansible with no single owner. TODO(ben): verify which wins.
+NFS server and path: ansible `group_vars/all/vars.yml` owns them (Ben, 2026-12-10). apps `templates/globals.yaml`
+and `infrastructure/system/nfs-provisioner/values.yaml` are copies to be removed later; until then, change all three together.
 
 ## Shared rules
 
