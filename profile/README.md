@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../docs/diagrams/banner.svg" alt="Starktastic Homelab: infrastructure as code. One server, five repositories, 26 workflows, three K3s nodes, 77 apps.">
+  <img src="../docs/diagrams/banner.svg" alt="Starktastic Homelab: infrastructure as code. One server, five repositories, 32 workflows, three K3s nodes, 77 apps.">
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@ in four ordered waves.
 ## Every workflow, one map
 
 <p align="center">
-  <img src="../docs/diagrams/workflow-map.svg" alt="Workflow map: all 26 GitHub Actions workflows in the five repositories, grouped by trigger, with the cross-repository links between them.">
+  <img src="../docs/diagrams/workflow-map.svg" alt="Workflow map: all 32 GitHub Actions workflows in the five repositories, grouped by trigger, with the cross-repository links between them.">
 </p>
 
 Workflows on the self-hosted runner reach the Proxmox API and the cluster; the runner is itself a VM on
@@ -84,7 +84,7 @@ run at once. Path filters are left out of the tables below; each repository's RE
 | `proxmox-guest-startup.yml` | push that changes the startup role, manual | Sets guest boot order and the host's crash behaviour |
 | `ser2net.yml` | push that changes the ser2net role, manual | Deploys the Zigbee serial bridge |
 | `i915-acceptance.yml` | manual, or called | Proves GPU acceleration works on the running stack or after a reboot |
-| `csi-activation-preflight.yml` | manual | Read-only check of the deployment token's Proxmox visibility and sealed-secret recovery |
+| `deploy-preflight.yml` | manual | Read-only check of the deployment token's Proxmox visibility and sealed-secret recovery |
 | `storage.yml` | dispatch from apps, hourly, push that changes the storage role, manual | Reconciles the storage VM from the retained-volume inventory |
 | `storage-expiry.yml` | daily 10:05 UTC, manual | Deletes removed volumes once their quarantine is over |
 | `storage-bridge.yml` | push that changes the bridge role, manual | Adds the storage bridge on the Proxmox host |
@@ -154,7 +154,7 @@ run at once. Path filters are left out of the tables below; each repository's RE
   off-site every night, and healthchecks.io watches every run. The
   [restore paths](https://github.com/Starktastic-Homelab/ansible/blob/main/docs/backup-and-restore.md) are
   written down.
-- **Decisions are written down too.** 20 architecture decision records live in
+- **Decisions are written down too.** 22 architecture decision records live in
   [apps/docs/adr](https://github.com/Starktastic-Homelab/apps/tree/main/docs/adr).
 
 ---
