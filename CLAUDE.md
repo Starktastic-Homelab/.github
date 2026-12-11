@@ -37,9 +37,12 @@ Side channels: packer and ansible `i915-compat.yml` read each other's i915 pins 
 `drift.yml` (daily) and packer `check-debian-iso.yml` (weekly) open issues and PRs; ansible
 `i915-sriov-upgrade.yml` reboots the Proxmox host when the host pin changes.
 
-**Docs-only commits are live events** in packer, terraform and ansible: their `paths-ignore` lists cover
-only `README.md`, `renovate.json` and a few ansible host paths. Put `[skip ci]` in the commit subject
-(for terraform, in the PR title).
+**Docs-only commits start nothing live** in packer, terraform and ansible. Docs means Markdown files (`*.md`,
+any folder) and `docs/`. packer `build.yml` and ansible `deploy.yml` path-ignore them on push; terraform
+`apply.yml` still runs on the merge, but `check-conditions` reads the PR's file list and applies nothing unless
+the drain or destroy box is ticked (cleanup still deletes the saved plan). PR checks (`validate.yml`,
+`validate-and-plan.yml`, `readme-images.yml`) still run on docs. A commit that also touches anything else is
+live; `[skip ci]` still skips it.
 
 ## Contract index
 
