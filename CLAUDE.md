@@ -99,7 +99,9 @@ and `infrastructure/system/nfs-provisioner/values.yaml` are copies to be removed
   plan with auto-approve. Branch protection requires status checks, no approvals, and admins can bypass.
   TODO(ben): verify the intended policy (Packer-triggered base-VM applies auto-approved, Terraform
   template changes need PR approval) and enforce it.
-- **Live operations** (`kubectl`, `helm`, lock handling) run from the runner, not the workstation.
+- **Live operations:** `kubectl` and `helm` run from any machine with a route to the cluster: ansible
+  `scripts/get-kubeconfig.sh` writes an admin `~/.kube/config` over SSH with `id_rsa` (Ben, 2026-12-15).
+  Lock handling runs on the runner, which holds the lock state.
 - **Renovate:** apps merges itself in windows (leaf 23:00-06:00 Sun night-Fri morning, platform patches Sun-Thu
   18:00-21:00); maintenance that overlaps a window first merges the freeze PR (apps `CLAUDE.md`). packer, terraform
   and ansible never auto-merge; packer, terraform and ansible Renovate PR bodies say what a merge triggers.
