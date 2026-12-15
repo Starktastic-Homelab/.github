@@ -91,8 +91,10 @@ and `infrastructure/system/nfs-provisioner/values.yaml` are copies to be removed
   (maintenance state in `/var/lib/homelab-maintenance`), so a host reboot takes it down. It is not a
   Raspberry Pi (Ben, 2026-11-14).
 - **Workstation `homelab-ws`:** a Raspberry Pi 4 on MGMT (`10.9.9.200`, access switch port 8, PoE) running Claude
-  Remote Control around the clock (user service `claude-rc`, tmux session `claude`). It holds the repos and `id_rsa`,
-  so `get-kubeconfig.sh` works there. It is not the runner and runs no CI (Ben, 2026-12-15).
+  Remote Control around the clock (user service `claude-rc`, tmux session `claude`). Homelab sessions run here, not on
+  the laptop. It holds the repos, `id_rsa` (so `get-kubeconfig.sh` works) and the repos' tools; `ssh pve` reaches the
+  Proxmox host as root with a Pi-only key, and `qm guest exec` reaches the VMs. It is not the runner and runs no CI
+  (Ben, 2026-12-15).
 - **Secrets:** all five repos are public. Refer to secrets by name only (`ORG_DISPATCH_TOKEN`,
   `KUBECONFIG_RAW`, the per-repo Proxmox, S3 and vault names); never read or print values. Never read
   `id_rsa*`, `pve-creds.txt`, `runner-ssh.sh`, `*.key` or `.recovery/` in the parent folder, or any
@@ -116,8 +118,8 @@ and `infrastructure/system/nfs-provisioner/values.yaml` are copies to be removed
 - Use subagents for parallel per-repo investigation. Use plan mode for anything that spans repos or
   touches CI or dispatch wiring.
 - Commit only when asked. Never push or open PRs unless asked. Never commit secrets.
-- Codex leftovers (`codex/*` branches, `.worktrees/`, `~/.codex/worktrees/`, `docs/superpowers/`) are
-  history. CI checks the lock helper out from ansible `main` (all six copies), so ansible's
+- Codex leftovers (`codex/*` branches, `.worktrees/`, `docs/superpowers/`) are history; `~/.codex/worktrees/` was
+  deleted on 2026-12-15. CI checks the lock helper out from ansible `main` (all six copies), so ansible's
   `codex/storage-maintenance` is history too; delete it only with Ben's OK.
 - README diagrams are hand-drawn SVGs in each repo's `docs/diagrams/`, committed as they are (no renderer, no
   generator). They all carry the same `<style>` block and colour meanings (animated blue = trigger, dashed
