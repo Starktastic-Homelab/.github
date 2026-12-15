@@ -90,11 +90,11 @@ and `infrastructure/system/nfs-provisioner/values.yaml` are copies to be removed
 - **Runner:** every self-hosted job uses the bare `self-hosted` label. It is amd64 VM300 on the Proxmox host
   (maintenance state in `/var/lib/homelab-maintenance`), so a host reboot takes it down. It is not a
   Raspberry Pi (Ben, 2026-11-14).
-- **Workstation `homelab-ws`:** a Raspberry Pi 4 on MGMT (`10.9.9.200`, access switch port 8, PoE) running Claude
-  Remote Control around the clock (user service `claude-rc`, tmux session `claude`). Homelab sessions run here, not on
-  the laptop. It holds the repos, `id_rsa` (so `get-kubeconfig.sh` works) and the repos' tools; `ssh pve` reaches the
-  Proxmox host as root with a Pi-only key, and `qm guest exec` reaches the VMs. It is not the runner and runs no CI
-  (Ben, 2026-12-15).
+- **Workstation `homelab-ws`:** a Raspberry Pi 4 on MGMT (`10.9.9.12`, an OPNsense Dnsmasq reservation outside the
+  pool; access switch port 8, PoE) running Claude Remote Control around the clock (user service `claude-rc`, tmux
+  session `claude`). Homelab sessions run here, not on the laptop. It holds the repos, `id_rsa` (so
+  `get-kubeconfig.sh` works) and the repos' tools; `ssh pve` reaches the Proxmox host as root with a Pi-only key, and
+  `qm guest exec` reaches the VMs. It is not the runner and runs no CI (Ben, 2026-12-15).
 - **Secrets:** all five repos are public. Refer to secrets by name only (`ORG_DISPATCH_TOKEN`,
   `KUBECONFIG_RAW`, the per-repo Proxmox, S3 and vault names); never read or print values. Never read
   `id_rsa*`, `pve-creds.txt`, `runner-ssh.sh`, `*.key` or `.recovery/` in the parent folder, or any
