@@ -107,9 +107,9 @@ and `infrastructure/system/nfs-provisioner/values.yaml` are copies to be removed
 - **Live operations:** `kubectl` and `helm` run from any machine with a route to the cluster: ansible
   `scripts/get-kubeconfig.sh` writes an admin `~/.kube/config` over SSH with `id_rsa` (Ben, 2026-12-15).
   Lock handling runs on the runner, which holds the lock state.
-- **Renovate:** apps merges itself in windows (leaf 23:00-06:00 Sun night-Fri morning, platform patches Sun-Thu
-  18:00-21:00); maintenance that overlaps a window first merges the freeze PR (apps `CLAUDE.md`). packer, terraform
-  and ansible never auto-merge; packer, terraform and ansible Renovate PR bodies say what a merge triggers.
+- **Renovate:** nothing auto-merges and nothing soaks (no `renovate/stability-days` check) in any of the five repos:
+  every Renovate PR waits for a person (Ben, 2026-12-19). packer, terraform and ansible Renovate PR bodies say what a
+  merge triggers.
 
 ## Working across repos
 
