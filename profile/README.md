@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../docs/diagrams/banner.svg" alt="Starktastic Homelab: infrastructure as code. One server, five repositories, 32 workflows, three K3s nodes, 77 apps.">
+  <img src="../docs/diagrams/banner.svg" alt="Starktastic Homelab: infrastructure as code. One server, five repositories, 33 workflows, three K3s nodes, 77 apps.">
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@ in four ordered waves.
 ## Every workflow, one map
 
 <p align="center">
-  <img src="../docs/diagrams/workflow-map.svg" alt="Workflow map: all 32 GitHub Actions workflows in the five repositories, grouped by trigger, with the cross-repository links between them.">
+  <img src="../docs/diagrams/workflow-map.svg" alt="Workflow map: all 33 GitHub Actions workflows in the five repositories, grouped by trigger, with the cross-repository links between them.">
 </p>
 
 Workflows on the self-hosted runner reach the Proxmox API and the cluster; the runner is itself a VM on
@@ -94,7 +94,7 @@ run at once. Path filters are left out of the tables below; each repository's RE
 </details>
 
 <details>
-<summary><b>apps</b>: 6 workflows</summary>
+<summary><b>apps</b>: 7 workflows</summary>
 
 | Workflow | Runs on | What it does |
 |---|---|---|
@@ -102,6 +102,7 @@ run at once. Path filters are left out of the tables below; each repository's RE
 | `refresh.yaml` | push to `main`, manual | Tells Argo CD to refresh the apps a commit touched; it never syncs |
 | `format.yaml` | pull request | Formats YAML, JSON and shell, and commits the result |
 | `image-scan.yml` | Mondays 06:00 UTC, manual | Scans the referenced container images with Trivy and uploads the results to the Security tab |
+| `jellyfin-plugins.yaml` | daily 04:17 UTC, push to `main`, manual | Reads the installed Jellyfin plugins from the cluster; opens a pull request when `plugins.yaml` drifts and an issue when a hand-updated plugin has a newer build |
 | `readme-images.yml` | pull request that touches Markdown or `docs/diagrams/` | Checks that every image a Markdown file references exists |
 | `storage-dispatch.yaml` | push that changes the retained-volume inventory | Dispatches `storage-changed` to ansible so the storage VM reconciles now |
 
