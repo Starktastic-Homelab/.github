@@ -11,7 +11,7 @@ loads for every repo under that folder; each repo's own `CLAUDE.md` has its comm
 | `packer` | Debian 13 Proxmox templates: 900 (base), 901 (k3s) and 902 (storage) | push → real build (`build.yml`) |
 | `terraform` | K3s VMs and the storage VM, cloned from the templates | PR merge → apply (`apply.yml`) |
 | `ansible` | Proxmox host, storage VM, K3s, ArgoCD bootstrap | push or dispatch → full deploy (`deploy.yml`); storage paths or `storage-changed` → storage reconcile (`storage.yml`) |
-| `apps` | ArgoCD GitOps workloads | ArgoCD pulls `main`; push → refresh (`refresh.yaml`) |
+| `apps` | ArgoCD GitOps workloads | ArgoCD pulls `main`; push → refresh (`refresh.yaml`) and Jellyfin plugin sync (`jellyfin-plugins.yaml`) |
 | `.github` | Org profile, diagrams, this file, shared Claude settings | PR → README image check (`readme-images.yml`) |
 
 ## Trigger chain
@@ -34,8 +34,8 @@ event, hourly (`5 * * * *`), on push and on `workflow_dispatch`; `storage-expiry
 GitHub drops most scheduled runs, so a pve timer (`roles/proxmox_workflow_dispatch`) dispatches both as a backstop.
 
 Side channels: packer and ansible `i915-compat.yml` read each other's i915 pins from `main`; terraform
-`drift.yml` (daily) and packer `check-debian-iso.yml` (weekly) open issues and PRs; ansible
-`i915-sriov-upgrade.yml` reboots the Proxmox host when the host pin changes.
+`drift.yml` (daily), packer `check-debian-iso.yml` (weekly) and apps `jellyfin-plugins.yaml` (daily) open
+issues and PRs; ansible `i915-sriov-upgrade.yml` reboots the Proxmox host when the host pin changes.
 
 **Docs-only commits start nothing live** in packer, terraform and ansible. Docs means Markdown files (`*.md`,
 any folder) and `docs/`. packer `build.yml` and ansible `deploy.yml` path-ignore them on push; terraform
@@ -53,7 +53,7 @@ live; `[skip ci]` still skips it.
 | Apply → deploy dispatch | terraform `.github/workflows/apply.yml`, `scripts/maintenance_apply.py` | ansible `.github/workflows/deploy.yml`, `k3s.yml` |
 | VM tags, SSH address | terraform `main.tf`, `modules/vm/main.tf`, `storage/main.tf`, written by bpg `tags` and `initialization.ip_config` | ansible `inventory/proxmox.yml` (tag groups, including `storage`; `ansible_host` from `proxmox_ipconfig0`) |
 | Maintenance lock | ansible `scripts/maintenance_lock.py` | terraform `.github/workflows/{apply,validate-and-plan}.yml`, `scripts/maintenance_apply.py`; ansible `.github/workflows/deploy.yml`, `roles/k3s_node_retirement/` |
-| `KUBECONFIG_RAW` | ansible `.github/workflows/deploy.yml` (`handoff` job) | terraform `.github/workflows/apply.yml`; apps `.github/workflows/refresh.yaml` |
+| `KUBECONFIG_RAW` | ansible `.github/workflows/deploy.yml` (`handoff` job) | terraform `.github/workflows/apply.yml`; apps `.github/workflows/{refresh,jellyfin-plugins}.yaml` |
 | i915 pins and checker | packer `debian.auto.pkrvars.hcl`; ansible `group_vars/proxmox_hosts/i915_sriov.yml`, `roles/i915_sriov/defaults/main.yml` | the other repo's `.github/workflows/i915-compat.yml`; `scripts/i915_compat.py` + test, byte-identical in both |
 | Storage image | packer `build-storage.pkr.hcl` manifest (`storage` entry: `artifact_id`, `custom_data.vm_name`) | terraform `scripts/storage_template_env.sh` (`storage_template_vmid`, `storage_template_name`), `scripts/check_clone_source.py` |
 | Storage root disk | packer `source-base.pkr.hcl` `disks` (`disk_size`) | terraform `storage/main.tf` `virtio0` (`size`); must be equal, or the clone moves, grows or fails part-way; `scripts/check_clone_source.py` checks it at create |

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1087" viewBox="0 0 1100 1087" role="img" aria-labelledby="t d">
-  <title id="t">Workflow map: 32 GitHub Actions workflows across five repositories</title>
-  <desc id="d">Workflows per repository, grouped by trigger. On pull request: packer i915-compat, validate, format; terraform validate-and-plan, format, readme-images; ansible i915-compat, validate, format; apps validate-and-diff, format, readme-images. A person merges the pull request. On merge to main: packer build opens a manifest pull request in terraform; terraform apply sends a repository dispatch to ansible deploy; deploy installs Argo CD, which pulls the apps repository, and writes the KUBECONFIG_RAW secret used by terraform apply and apps refresh. Ansible also runs i915-sriov-upgrade, proxmox-backup, proxmox-guest-startup, ser2net, proxmox-workflow-dispatch, proxmox-zfs-trim, storage-bridge and storage when their paths change. A change to the retained-volume inventory makes apps storage-dispatch send the repository dispatch storage-changed to ansible storage, which also runs hourly. Scheduled or manual: packer check-debian-iso, terraform drift, ansible i915-acceptance, deploy-preflight and storage-expiry (daily), apps image-scan. The .github repository has one workflow, readme-images.</desc>
+  <title id="t">Workflow map: 33 GitHub Actions workflows across five repositories</title>
+  <desc id="d">Workflows per repository, grouped by trigger. On pull request: packer i915-compat, validate, format; terraform validate-and-plan, format, readme-images; ansible i915-compat, validate, format; apps validate-and-diff, format, readme-images. A person merges the pull request. On merge to main: packer build opens a manifest pull request in terraform; terraform apply sends a repository dispatch to ansible deploy; deploy installs Argo CD, which pulls the apps repository, and writes the KUBECONFIG_RAW secret used by terraform apply, apps refresh and apps jellyfin-plugins. Ansible also runs i915-sriov-upgrade, proxmox-backup, proxmox-guest-startup, ser2net, proxmox-workflow-dispatch, proxmox-zfs-trim, storage-bridge and storage when their paths change. A change to the retained-volume inventory makes apps storage-dispatch send the repository dispatch storage-changed to ansible storage, which also runs hourly. Scheduled or manual: packer check-debian-iso, terraform drift, ansible i915-acceptance, deploy-preflight and storage-expiry (daily), apps image-scan and jellyfin-plugins (daily). The .github repository has one workflow, readme-images.</desc>
   <defs>
     <radialGradient id="ga"><stop offset="0" stop-color="#3B82F6" stop-opacity=".55"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></radialGradient>
     <radialGradient id="gb"><stop offset="0" stop-color="#6366F1" stop-opacity=".45"/><stop offset="1" stop-color="#6366F1" stop-opacity="0"/></radialGradient>
@@ -102,7 +102,7 @@
   <g clip-path="url(#clip)"><rect class="panel" width="1100" height="1087"/><g class="blob"><ellipse cx="957" cy="63" rx="429" ry="450" fill="url(#ga)"/><ellipse cx="110" cy="1060" rx="429" ry="450" fill="url(#gb)"/><ellipse cx="759" cy="1150" rx="385" ry="360" fill="url(#gc)"/></g></g>
 
   <text class="acc" x="40" y="52" font-size="14" font-weight="700" letter-spacing="3">WORKFLOW MAP</text>
-  <text class="t1" x="40" y="86" font-size="26" font-weight="800">32 workflows, five repositories</text>
+  <text class="t1" x="40" y="86" font-size="26" font-weight="800">33 workflows, five repositories</text>
   <g class="t2" font-size="13.5">
     <path class="edge" d="M700 48H744"/><path class="flow" d="M700 48H744"/>
     <text x="754" y="52.5">trigger</text>
@@ -133,7 +133,7 @@
     <text x="166" y="158">5 workflows</text>
     <text x="398" y="158">5 workflows</text>
     <text x="634" y="158">15 workflows</text>
-    <text x="926" y="158">6 workflows</text>
+    <text x="926" y="158">7 workflows</text>
   </g>
   <path class="rule" d="M120 172H292M352 172H528M588 172H820M880 172H1058M120 762H292M352 762H528M588 762H820M880 762H1058"/>
 
@@ -171,7 +171,7 @@
   <path class="gate" d="M108 332H1070"/>
   <rect class="hum" x="348" y="319" width="184" height="26" rx="13"/><text class="humt" x="440" y="336.68" font-size="13" text-anchor="middle">a person merges the PR</text>
 
-  <!-- KUBECONFIG_RAW: written by deploy, read by apply and refresh -->
+  <!-- KUBECONFIG_RAW: written by deploy, read by apply and refresh (jellyfin-plugins too, not drawn) -->
   <path class="side" d="M704 368V379M440 370Q440 356 454 356H955Q969 356 969 370"/><path class="sidehead" d="M440 379l-5 -9h10z"/><path class="sidehead" d="M969 379l-5 -9h10z"/>
   <rect class="pill" x="633" y="344" width="142" height="24" rx="12"/><text class="pillt mono" x="704" y="360.5" font-size="12.5" text-anchor="middle">KUBECONFIG_RAW</text>
 
@@ -233,6 +233,7 @@
   <rect class="wf" x="584" y="814" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="832.55" font-size="13">deploy-preflight</text><circle class="dot" cx="812" cy="828" r="3.5"/>
   <rect class="wf" x="584" y="848" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="866.55" font-size="13">storage-expiry</text><circle class="dot" cx="812" cy="862" r="3.5"/>
   <rect class="wf" x="876" y="780" width="186" height="28" rx="8"/><text class="wft mono" x="886" y="798.55" font-size="13">image-scan</text>
+  <rect class="wf" x="876" y="864" width="186" height="28" rx="8"/><text class="wft mono" x="886" y="882.55" font-size="13">jellyfin-plugins</text><circle class="dot" cx="1050" cy="878" r="3.5"/>
   <g class="t2" font-size="12.5">
     <text x="116" y="828">Fridays 09:00 UTC</text>
     <text x="116" y="845">opens an ISO bump PR</text>
@@ -243,6 +244,8 @@
     <text x="584" y="930">also call i915-acceptance</text>
     <text x="876" y="828">Mondays 06:00 UTC</text>
     <text x="876" y="845">Trivy to the Security tab</text>
+    <text x="876" y="912">daily 04:17 UTC, opens a</text>
+    <text x="876" y="929">plugin PR or update issue</text>
   </g>
 
   <!-- .github -->
