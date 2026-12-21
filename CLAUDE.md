@@ -108,6 +108,13 @@ and `infrastructure/system/nfs-provisioner/values.yaml` are copies to be removed
 - **Live operations:** `kubectl` and `helm` run from any machine with a route to the cluster: ansible
   `scripts/get-kubeconfig.sh` writes an admin `~/.kube/config` over SSH with `id_rsa` (Ben, 2026-12-15).
   Lock handling runs on the runner, which holds the lock state.
+- **Post-merge Argo wait:** after every apps merge, wait with `~/Projects/homelab/argo-wait-synced.py <app> <merge-sha>`
+  (a symlink to `.github` `scripts/argo-wait-synced.py`; exit 0 synced and Healthy, 1 timeout, 2 bad app or commit,
+  3 sync failed). Pass the merge commit on `main`, not the PR head. A brand-new app gives exit 2 until the
+  ApplicationSet creates it: retry. Don't write your own: jq isn't installed, multi-source apps leave
+  `.status.sync.revision` empty, Argo reports the newest `main` (check ancestry, not equality), and the image field is
+  a bare sha256. Its default timeout is 900 s, above the Bash tool's 120 s: run it in the background or pass a Bash
+  timeout above `--timeout`. `--self-test` checks its logic offline.
 - **Renovate:** nothing auto-merges and nothing soaks (no `renovate/stability-days` check) in any of the five repos:
   every Renovate PR waits for a person (Ben, 2026-12-19). packer, terraform and ansible Renovate PR bodies say what a
   merge triggers.
