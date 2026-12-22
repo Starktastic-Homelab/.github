@@ -77,9 +77,9 @@ run at once. Path filters are left out of the tables below; each repository's RE
 |---|---|---|
 | `deploy.yml` | dispatch from terraform, push to `main`, manual | Runs the K3s playbook under the maintenance lock, installs Argo CD, hands the kubeconfig to terraform and apps |
 | `validate.yml` | pull request, manual | Lint, syntax check and the offline test suites |
-| `i915-compat.yml` | pull request, manual | Checks the host GPU driver pin against the guest pin in packer; can call `i915-acceptance.yml` |
+| `i915-compat.yml` | pull request, manual | Checks the host GPU driver pin against the guest pin in packer, and builds the host driver against the pinned kernel; can call `i915-acceptance.yml` |
 | `format.yml` | pull request | Formats YAML and JSON, and commits the result |
-| `i915-sriov-upgrade.yml` | push that changes the host driver pin, manual | Installs the host GPU driver, then reboots the host |
+| `i915-sriov-upgrade.yml` | push that changes the host driver or kernel pin, manual | Installs the host GPU driver, pins the kernel, then reboots the host |
 | `proxmox-backup.yml` | push that changes the backup role, manual | Deploys the host-side backup |
 | `proxmox-guest-startup.yml` | push that changes the startup role, manual | Sets guest boot order and the host's crash behaviour |
 | `ser2net.yml` | push that changes the ser2net role, manual | Deploys the Zigbee serial bridge |
