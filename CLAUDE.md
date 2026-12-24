@@ -96,10 +96,16 @@ and `infrastructure/system/nfs-provisioner/values.yaml` are copies to be removed
   session `claude`). Homelab sessions run here, not on the laptop. It holds the repos, `id_rsa` (so
   `get-kubeconfig.sh` works) and the repos' tools; `ssh pve` reaches the Proxmox host as root with a Pi-only key, and
   `qm guest exec` reaches the VMs. It is not the runner and runs no CI (Ben, 2026-12-15).
+- **Headless browser on `homelab-ws`:** MCP server `playwright` (user scope, `http://127.0.0.1:8931/mcp`; unit
+  `playwright-mcp`) runs `@playwright/mcp` and the apt `chromium-headless-shell` as OS user `pw-browser`, which can't
+  read the home folder. It reaches only the hosts in `/etc/tinyproxy/filter`, enforced by nftables table
+  `inet pw_browser` (that uid may only reach tinyproxy). It signs in as Authentik user `homelab-browser` (view-only:
+  Grafana Viewer, ArgoCD readonly); its password is Ben's, in `/etc/pw-browser/secrets.env` (Ben, 2026-12-24).
 - **Secrets:** all five repos are public. Refer to secrets by name only (`ORG_DISPATCH_TOKEN`,
   `KUBECONFIG_RAW`, the per-repo Proxmox, S3 and vault names); never read or print values. Never read
   `id_rsa*`, `pve-creds.txt`, `runner-ssh.sh`, `*.key` or `.recovery/` in the parent folder, or any
-  `.vault_pass`, `.env`, kubeconfig, state file or vaulted file. Keep secrets out of workflow artifacts,
+  `.vault_pass`, `.env`, kubeconfig, state file, vaulted file or `/etc/pw-browser/secrets.env` (pass secrets to the
+  browser by name only). Keep secrets out of workflow artifacts,
   logs and the profile.
 - **Apply policy, as implemented:** Packer opens a manifest PR; merging any terraform PR applies its saved
   plan with auto-approve. Branch protection requires status checks, no approvals, and admins can bypass.
