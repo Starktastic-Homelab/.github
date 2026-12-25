@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1087" viewBox="0 0 1100 1087" role="img" aria-labelledby="t d">
-  <title id="t">Workflow map: 33 GitHub Actions workflows across five repositories</title>
-  <desc id="d">Workflows per repository, grouped by trigger. On pull request: packer i915-compat, validate, format; terraform validate-and-plan, format, readme-images; ansible i915-compat, validate, format; apps validate-and-diff, format, readme-images. A person merges the pull request. On merge to main: packer build opens a manifest pull request in terraform; terraform apply sends a repository dispatch to ansible deploy; deploy installs Argo CD, which pulls the apps repository, and writes the KUBECONFIG_RAW secret used by terraform apply, apps refresh and apps jellyfin-plugins. Ansible also runs i915-sriov-upgrade, proxmox-backup, proxmox-guest-startup, ser2net, proxmox-workflow-dispatch, proxmox-zfs-trim, storage-bridge and storage when their paths change. A change to the retained-volume inventory makes apps storage-dispatch send the repository dispatch storage-changed to ansible storage, which also runs hourly. Scheduled or manual: packer check-debian-iso, terraform drift, ansible i915-acceptance, deploy-preflight and storage-expiry (daily), apps image-scan and jellyfin-plugins (daily). The .github repository has one workflow, readme-images.</desc>
+  <title id="t">Workflow map: 35 GitHub Actions workflows across five repositories</title>
+  <desc id="d">Workflows per repository, grouped by trigger. On pull request: packer i915-compat, validate, format; terraform validate-and-plan, format, apply-gate, readme-images; ansible i915-compat, validate, format; apps validate-and-diff, format, readme-images. A person merges the pull request. On merge to main: packer build opens a manifest pull request in terraform; terraform apply sends a repository dispatch to ansible deploy; deploy installs Argo CD, which pulls the apps repository, and writes the KUBECONFIG_RAW secret used by terraform apply, apps refresh and apps jellyfin-plugins. Ansible also runs i915-sriov-upgrade, proxmox-backup, proxmox-guest-startup, proxmox-node-exporter, proxmox-workflow-dispatch, proxmox-zfs-trim, storage-bridge, ser2net and storage when their paths change. A change to the retained-volume inventory makes apps storage-dispatch send the repository dispatch storage-changed to ansible storage, which also runs hourly. Scheduled or manual: packer check-debian-iso, terraform drift, ansible i915-acceptance, deploy-preflight and storage-expiry (daily), apps image-scan and jellyfin-plugins (daily). The .github repository has one workflow, readme-images.</desc>
   <defs>
     <radialGradient id="ga"><stop offset="0" stop-color="#3B82F6" stop-opacity=".55"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></radialGradient>
     <radialGradient id="gb"><stop offset="0" stop-color="#6366F1" stop-opacity=".45"/><stop offset="1" stop-color="#6366F1" stop-opacity="0"/></radialGradient>
@@ -102,7 +102,7 @@
   <g clip-path="url(#clip)"><rect class="panel" width="1100" height="1087"/><g class="blob"><ellipse cx="957" cy="63" rx="429" ry="450" fill="url(#ga)"/><ellipse cx="110" cy="1060" rx="429" ry="450" fill="url(#gb)"/><ellipse cx="759" cy="1150" rx="385" ry="360" fill="url(#gc)"/></g></g>
 
   <text class="acc" x="40" y="52" font-size="14" font-weight="700" letter-spacing="3">WORKFLOW MAP</text>
-  <text class="t1" x="40" y="86" font-size="26" font-weight="800">33 workflows, five repositories</text>
+  <text class="t1" x="40" y="86" font-size="26" font-weight="800">35 workflows, five repositories</text>
   <g class="t2" font-size="13.5">
     <path class="edge" d="M700 48H744"/><path class="flow" d="M700 48H744"/>
     <text x="754" y="52.5">trigger</text>
@@ -131,8 +131,8 @@
   </g>
   <g class="t2" font-size="12.5">
     <text x="166" y="158">5 workflows</text>
-    <text x="398" y="158">5 workflows</text>
-    <text x="634" y="158">15 workflows</text>
+    <text x="398" y="158">6 workflows</text>
+    <text x="634" y="158">16 workflows</text>
     <text x="926" y="158">7 workflows</text>
   </g>
   <path class="rule" d="M120 172H292M352 172H528M588 172H820M880 172H1058M120 762H292M352 762H528M588 762H820M880 762H1058"/>
@@ -158,7 +158,8 @@
   <rect class="wf" x="116" y="246" width="180" height="28" rx="8"/><text class="wft mono" x="126" y="264.55" font-size="13">validate</text>
   <rect class="wf" x="116" y="280" width="180" height="28" rx="8"/><text class="wft mono" x="126" y="298.55" font-size="13">format</text>
   <rect class="wf" x="348" y="212" width="184" height="28" rx="8"/><text class="wft mono" x="358" y="230.55" font-size="13">validate-and-plan</text><circle class="dot" cx="520" cy="226" r="3.5"/>
-  <rect class="wf" x="348" y="246" width="184" height="28" rx="8"/><text class="wft mono" x="358" y="264.55" font-size="13">format</text>
+  <rect class="wf" x="348" y="246" width="76" height="28" rx="8"/><text class="wft mono" x="358" y="264.55" font-size="13">format</text>
+  <rect class="wf" x="430" y="246" width="102" height="28" rx="8"/><text class="wft mono" x="440" y="264.55" font-size="13">apply-gate</text>
   <rect class="wf" x="348" y="280" width="184" height="28" rx="8"/><text class="wft mono" x="358" y="298.55" font-size="13">readme-images</text>
   <rect class="wf" x="584" y="212" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="230.55" font-size="13">i915-compat</text>
   <rect class="wf" x="584" y="246" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="264.55" font-size="13">validate</text><circle class="dot" cx="812" cy="260" r="3.5"/>
@@ -210,11 +211,12 @@
   <rect class="wf" x="584" y="474" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="492.55" font-size="13">i915-sriov-upgrade</text><circle class="dot" cx="812" cy="488" r="3.5"/>
   <rect class="wf" x="584" y="508" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="526.55" font-size="13">proxmox-backup</text><circle class="dot" cx="812" cy="522" r="3.5"/>
   <rect class="wf" x="584" y="542" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="560.55" font-size="13">proxmox-guest-startup</text><circle class="dot" cx="812" cy="556" r="3.5"/>
-  <rect class="wf" x="584" y="576" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="594.55" font-size="13">ser2net</text><circle class="dot" cx="812" cy="590" r="3.5"/>
+  <rect class="wf" x="584" y="576" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="594.55" font-size="13">proxmox-node-exporter</text><circle class="dot" cx="812" cy="590" r="3.5"/>
   <rect class="wf" x="584" y="610" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="628.55" font-size="13">proxmox-workflow-dispatch</text><circle class="dot" cx="812" cy="624" r="3.5"/>
   <rect class="wf" x="584" y="644" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="662.55" font-size="13">proxmox-zfs-trim</text><circle class="dot" cx="812" cy="658" r="3.5"/>
   <rect class="wf" x="584" y="678" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="696.55" font-size="13">storage-bridge</text><circle class="dot" cx="812" cy="692" r="3.5"/>
-  <rect class="wf" x="584" y="712" width="240" height="28" rx="8"/><text class="wft mono" x="594" y="730.55" font-size="13">storage</text><circle class="dot" cx="812" cy="726" r="3.5"/>
+  <rect class="wf" x="584" y="712" width="117" height="28" rx="8"/><text class="wft mono" x="594" y="730.55" font-size="13">ser2net</text><circle class="dot" cx="689" cy="726" r="3.5"/>
+  <rect class="wf" x="707" y="712" width="117" height="28" rx="8"/><text class="wft mono" x="717" y="730.55" font-size="13">storage</text><circle class="dot" cx="812" cy="726" r="3.5"/>
 
   <path class="wire" d="M1040 408V442"/><path class="wirehead" d="M1040 451l-4.5 -8h9.0z"/>
   <rect class="lane" x="876" y="452" width="186" height="92" rx="14"/><rect class="rim" x="876.5" y="452.5" width="185" height="91" rx="13.5"/>
