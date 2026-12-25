@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../docs/diagrams/banner.svg" alt="Starktastic Homelab: infrastructure as code. One server, five repositories, 33 workflows, three K3s nodes, 77 apps.">
+  <img src="../docs/diagrams/banner.svg" alt="Starktastic Homelab: infrastructure as code. One server, five repositories, 35 workflows, three K3s nodes, 77 apps.">
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@ in four ordered waves.
 ## Every workflow, one map
 
 <p align="center">
-  <img src="../docs/diagrams/workflow-map.svg" alt="Workflow map: all 33 GitHub Actions workflows in the five repositories, grouped by trigger, with the cross-repository links between them.">
+  <img src="../docs/diagrams/workflow-map.svg" alt="Workflow map: all 35 GitHub Actions workflows in the five repositories, grouped by trigger, with the cross-repository links between them.">
 </p>
 
 Workflows on the self-hosted runner reach the Proxmox API and the cluster; the runner is itself a VM on
@@ -58,12 +58,13 @@ run at once. Path filters are left out of the tables below; each repository's RE
 </details>
 
 <details>
-<summary><b>terraform</b>: 5 workflows</summary>
+<summary><b>terraform</b>: 6 workflows</summary>
 
 | Workflow | Runs on | What it does |
 |---|---|---|
-| `validate-and-plan.yml` | pull request | Runs the tests, plans, saves the plan file and comments the plan on the pull request |
-| `apply.yml` | pull request closed, manual | Applies the saved plan of a merged pull request under the maintenance lock; dispatches ansible if anything changed; deletes the saved plan |
+| `validate-and-plan.yml` | pull request | Runs the tests, plans, saves the plan file under the head commit and comments the plan on the pull request |
+| `apply.yml` | pull request closed, manual | Applies the plan saved for the merged head commit under the maintenance lock, and refuses a missing or stale one; dispatches ansible if anything changed; deletes the saved plans |
+| `apply-gate.yml` | pull request, and each label change | The required check `Apply gate`: passes for packer's manifest pull request or with the label `apply-approved`; a new push removes the label |
 | `drift.yml` | daily 08:00 UTC, manual | Plans against the live state; opens, updates or closes a drift issue |
 | `format.yml` | pull request, manual | Formats Terraform, YAML and JSON, and commits the result |
 | `readme-images.yml` | pull request that touches Markdown or `docs/diagrams/` | Checks that every image a Markdown file references exists |
@@ -71,11 +72,11 @@ run at once. Path filters are left out of the tables below; each repository's RE
 </details>
 
 <details>
-<summary><b>ansible</b>: 15 workflows</summary>
+<summary><b>ansible</b>: 16 workflows</summary>
 
 | Workflow | Runs on | What it does |
 |---|---|---|
-| `deploy.yml` | dispatch from terraform, push to `main`, manual | Runs the K3s playbook under the maintenance lock, installs Argo CD, hands the kubeconfig to terraform and apps |
+| `deploy.yml` | dispatch from terraform, push to `main`, manual | Installs the lock tools on the runner, runs the K3s playbook under the maintenance lock, installs Argo CD, copies the fencer token to the storage VM, hands the kubeconfig to terraform and apps |
 | `validate.yml` | pull request, manual | Lint, syntax check and the offline test suites |
 | `i915-compat.yml` | pull request, manual | Checks the host GPU driver pin against the guest pin in packer, and builds the host driver against the pinned kernel; can call `i915-acceptance.yml` |
 | `format.yml` | pull request | Formats YAML and JSON, and commits the result |
@@ -90,6 +91,7 @@ run at once. Path filters are left out of the tables below; each repository's RE
 | `storage-bridge.yml` | push that changes the bridge role, manual | Adds the storage bridge on the Proxmox host |
 | `proxmox-workflow-dispatch.yml` | push that changes the timer role, manual | Installs the host timers that dispatch the storage workflows as a backstop |
 | `proxmox-zfs-trim.yml` | push that changes the trim role, manual | Installs the weekly ZFS trim timer on the host |
+| `proxmox-node-exporter.yml` | push that changes the node-exporter role, manual | Installs node-exporter on the Proxmox host |
 
 </details>
 
@@ -137,9 +139,10 @@ run at once. Path filters are left out of the tables below; each repository's RE
 
 ## What is unusual here
 
-- **The plan that was reviewed is the plan that runs.** `validate-and-plan.yml` saves the plan file from
-  the pull request, and an ordinary merge applies that exact file. Only the destroy mode and a manual run
-  plan again.
+- **The plan that was reviewed is the plan that runs.** `validate-and-plan.yml` saves the plan file of each
+  head commit, and an ordinary merge applies the file of the merged commit and no other. A merge needs the
+  `Apply gate` check: packer's manifest pull request passes by itself, any other needs the label
+  `apply-approved`. Only the destroy mode and a manual run plan again.
 - **Drift becomes an issue.** A daily plan against the live state opens an issue when the two differ and
   closes it when they agree again.
 - **A GPU driver gate in two repositories.** The guest driver lives in the image and the host driver on
@@ -149,8 +152,8 @@ run at once. Path filters are left out of the tables below; each repository's RE
   controllers, then services, so an empty cluster converges without hand-holding.
 - **Secrets work on the first sync.** Ansible seeds the Sealed Secrets key before Argo CD starts, so the
   encrypted secrets already in Git decrypt immediately.
-- **One lock for disruptive work.** Applies, deploys and node retirement share a maintenance lock on the
-  runner.
+- **One lock for disruptive work.** Applies, deploys, storage reconciles and node retirement share a
+  maintenance lock on the runner.
 - **Backups that leave the building.** Volumes replicate to an encrypted USB pool, restic sends them
   off-site every night, and healthchecks.io watches every run. The
   [restore paths](https://github.com/Starktastic-Homelab/ansible/blob/main/docs/backup-and-restore.md) are
