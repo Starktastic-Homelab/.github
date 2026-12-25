@@ -36,7 +36,8 @@ GitHub drops most scheduled runs, so a pve timer (`roles/proxmox_workflow_dispat
 
 Side channels: packer and ansible `i915-compat.yml` read each other's i915 pins from `main`; terraform
 `drift.yml` (daily), packer `check-debian-iso.yml` (weekly) and apps `jellyfin-plugins.yaml` (daily) open
-issues and PRs; ansible `i915-sriov-upgrade.yml` reboots the Proxmox host when the host pin changes.
+issues and PRs; ansible `i915-sriov-upgrade.yml` takes the maintenance lock (`ansible-i915-upgrade`) and reboots
+the Proxmox host when the host pin changes; the lock stays held until post-reboot `i915-acceptance.yml` starts.
 
 **Docs-only commits start nothing live** in packer, terraform and ansible. Docs means Markdown files (`*.md`,
 any folder) and `docs/`. packer `build.yml` and ansible `deploy.yml` path-ignore them on push; terraform
@@ -55,7 +56,7 @@ it.
 | Apply gate and saved plan key | packer `.github/workflows/build.yml` (branch `packer-build-<run>`, one commit that changes only `packer-manifest.json`); terraform `.github/workflows/validate-and-plan.yml` (plan saved under S3 `pr-<n>/<head sha>/`) | terraform `.github/workflows/apply-gate.yml` (check `Apply gate`: a packer-class PR, or the label `apply-approved`), `.github/workflows/apply.yml` and `scripts/apply_preflight.py` (apply the plan of the merged head commit and no other; refuse a stale one), branch protection of `main` |
 | Apply → deploy dispatch | terraform `.github/workflows/apply.yml`, `scripts/maintenance_apply.py` | ansible `.github/workflows/deploy.yml`, `k3s.yml` |
 | VM tags, SSH address | terraform `main.tf`, `modules/vm/main.tf`, `storage/main.tf`, written by bpg `tags` and `initialization.ip_config` | ansible `inventory/proxmox.yml` (tag groups, including `storage`; `ansible_host` from `proxmox_ipconfig0`) |
-| Maintenance lock | ansible `scripts/maintenance_lock.py` | terraform `.github/workflows/{apply,validate-and-plan}.yml`, `scripts/maintenance_apply.py`; ansible `.github/workflows/{deploy,storage,storage-expiry,validate}.yml`, `scripts/lock.sh`, `roles/k3s_node_retirement/`, `roles/storage_vm/tasks/lock-verify.yml` |
+| Maintenance lock | ansible `scripts/maintenance_lock.py` | terraform `.github/workflows/{apply,validate-and-plan}.yml`, `scripts/maintenance_apply.py`; ansible `.github/workflows/{deploy,storage,storage-expiry,validate,i915-sriov-upgrade,i915-acceptance}.yml`, `scripts/lock.sh`, `roles/k3s_node_retirement/`, `roles/storage_vm/tasks/lock-verify.yml` |
 | Person's lock tools (argument order, operation prefix `storage-cutover:`, printed lines, install paths) | ansible `scripts/lock.sh` and `scripts/maintenance_lock.py`, copied by `.github/workflows/deploy.yml` (step `Install the lock tools on the runner host`) to `/var/lib/homelab-maintenance/bin/` on VM300 unless a lock is held; `roles/k3s_common/files/watch.sh`, installed on the masters as `/usr/local/sbin/cutover-watch.sh` | apps `docs/runbooks/storage-vm-{cutover,crashed-create,readonly-fs,restore,upgrade-held}.md`; ansible `docs/maintenance-lock-release.md`, `.github/workflows/storage.yml` (adopts the operation `storage-cutover:storage-restore`) |
 | `KUBECONFIG_RAW` | ansible `.github/workflows/deploy.yml` (`handoff` job) | terraform `.github/workflows/apply.yml`; apps `.github/workflows/{refresh,jellyfin-plugins}.yaml` |
 | i915 pins and checker | packer `debian.auto.pkrvars.hcl`; ansible `group_vars/proxmox_hosts/i915_sriov.yml` (driver and host kernel pin; the pin is Renovate-tracked from the Proxmox apt repo, `deb` datasource, and PR check `Build the host driver against the pinned kernel` builds the driver against its headers) | the other repo's `.github/workflows/i915-compat.yml`; `scripts/i915_compat.py` + test, byte-identical in both |
@@ -143,7 +144,7 @@ and `infrastructure/system/nfs-provisioner/values.yaml` are copies to be removed
   touches CI or dispatch wiring.
 - Commit only when asked. Never push or open PRs unless asked. Never commit secrets.
 - Codex leftovers (`codex/*` branches, `.worktrees/`, `docs/superpowers/`) are history; `~/.codex/worktrees/` was
-  deleted on 2026-12-15. CI checks the lock helper out from ansible `main` (all six copies), so ansible's
+  deleted on 2026-12-15. CI checks the lock helper out from ansible `main` (all eight copies), so ansible's
   `codex/storage-maintenance` is history too; delete it only with Ben's OK.
 - README diagrams are hand-drawn SVGs in each repo's `docs/diagrams/`, committed as they are (no renderer, no
   generator). They all carry the same `<style>` block and colour meanings (animated blue = trigger, dashed

@@ -80,7 +80,7 @@ run at once. Path filters are left out of the tables below; each repository's RE
 | `validate.yml` | pull request, manual | Lint, syntax check and the offline test suites |
 | `i915-compat.yml` | pull request, manual | Checks the host GPU driver pin against the guest pin in packer, and builds the host driver against the pinned kernel; can call `i915-acceptance.yml` |
 | `format.yml` | pull request | Formats YAML and JSON, and commits the result |
-| `i915-sriov-upgrade.yml` | push that changes the host driver or kernel pin, manual | Installs the host GPU driver, pins the kernel, then reboots the host |
+| `i915-sriov-upgrade.yml` | push that changes the host driver or kernel pin, manual | Takes the maintenance lock, installs the host GPU driver, pins the kernel, then reboots the host; post-reboot acceptance releases the lock |
 | `proxmox-backup.yml` | push that changes the backup role, manual | Deploys the host-side backup |
 | `proxmox-guest-startup.yml` | push that changes the startup role, manual | Sets guest boot order and the host's crash behaviour |
 | `ser2net.yml` | push that changes the ser2net role, manual | Deploys the Zigbee serial bridge |
@@ -152,8 +152,8 @@ run at once. Path filters are left out of the tables below; each repository's RE
   controllers, then services, so an empty cluster converges without hand-holding.
 - **Secrets work on the first sync.** Ansible seeds the Sealed Secrets key before Argo CD starts, so the
   encrypted secrets already in Git decrypt immediately.
-- **One lock for disruptive work.** Applies, deploys, storage reconciles and node retirement share a
-  maintenance lock on the runner.
+- **One lock for disruptive work.** Applies, deploys, storage reconciles, the host GPU driver upgrade and node
+  retirement share a maintenance lock on the runner.
 - **Backups that leave the building.** Volumes replicate to an encrypted USB pool, restic sends them
   off-site every night, and healthchecks.io watches every run. The
   [restore paths](https://github.com/Starktastic-Homelab/ansible/blob/main/docs/backup-and-restore.md) are
