@@ -22,9 +22,10 @@ loads for every repo under that folder; each repo's own `CLAUDE.md` has its comm
 2. Someone merges that PR (or any terraform PR). terraform `apply.yml` (`pull_request: closed`)
    applies the saved plans of the k3s root and `storage/` and, if the k3s root's apply changed anything, sends
    `repository_dispatch` event `infrastructure-changed` with payload key `drained_nodes` to ansible. A
-   `storage/` change alone sends nothing (`apply.yml` "Apply the storage root").
+   `storage/` change alone sends nothing (`apply.yml` "Apply the storage root"). A PR may change both roots only for a
+   joint rebuild (`generation` + 1 on the `packer-build-<run>` PR): one run replaces the storage VM, then the k3s VMs.
 3. ansible `deploy.yml` (`repository_dispatch: infrastructure-changed`, push, `workflow_dispatch`) installs the
-   lock tools on VM300, runs `k3s.yml`, installs ArgoCD with a root app on apps `bootstrap/`, copies the fencer
+   lock tools on VM300, runs `k3s.yml`, prepares the storage VM if it is new (`storage-pending.yml`), installs ArgoCD with a root app on apps `bootstrap/`, copies the fencer
    token and CA to the storage VM (job `fencer-token`), and rewrites the org secret `KUBECONFIG_RAW` for terraform
    and apps.
 4. ArgoCD reconciles apps `main` through RollingSync; apps `refresh.yaml` refreshes touched apps on push.
@@ -55,6 +56,7 @@ it.
 | k3s image | packer `variables.pkr.hcl` `k3s_vm_id` (901, built by `build-k3s.pkr.hcl`) | terraform `terraform.tfvars` `k3s_template_vmid`; pinned there, not read from the manifest's `artifact_id` as the storage image is; `scripts/check_clone_source.py` checks that its PVE name equals `base_vm_name`; `scripts/maintenance_apply.py` (reads `k3s_template_vmid` from `terraform.tfvars` as a bare integer) |
 | Apply gate and saved plan key | packer `.github/workflows/build.yml` (branch `packer-build-<run>`, one commit that changes only `packer-manifest.json`); terraform `.github/workflows/validate-and-plan.yml` (plan saved under S3 `pr-<n>/<head sha>/`) | terraform `.github/workflows/apply-gate.yml` (check `Apply gate`: a packer-class PR, or the label `apply-approved`), `.github/workflows/apply.yml` and `scripts/apply_preflight.py` (apply the plan of the merged head commit and no other; refuse a stale one), branch protection of `main` |
 | Apply → deploy dispatch | terraform `.github/workflows/apply.yml`, `scripts/maintenance_apply.py` | ansible `.github/workflows/deploy.yml`, `k3s.yml` |
+| Lock operation and stages (`terraform-joint`, `applying-k3s`) | terraform `scripts/maintenance_apply.py` | ansible `docs/maintenance-lock-release.md` |
 | VM tags, SSH address | terraform `main.tf`, `modules/vm/main.tf`, `storage/main.tf`, written by bpg `tags` and `initialization.ip_config` | ansible `inventory/proxmox.yml` (tag groups, including `storage`; `ansible_host` from `proxmox_ipconfig0`) |
 | Maintenance lock | ansible `scripts/maintenance_lock.py` | terraform `.github/workflows/{apply,validate-and-plan}.yml`, `scripts/maintenance_apply.py`; ansible `.github/workflows/{deploy,storage,storage-expiry,validate,i915-sriov-upgrade,i915-acceptance}.yml`, `scripts/lock.sh`, `roles/k3s_node_retirement/`, `roles/storage_vm/tasks/lock-verify.yml` |
 | Person's lock tools (argument order, operation prefix `storage-cutover:`, printed lines, install paths) | ansible `scripts/lock.sh` and `scripts/maintenance_lock.py`, copied by `.github/workflows/deploy.yml` (step `Install the lock tools on the runner host`) to `/var/lib/homelab-maintenance/bin/` on VM300 unless a lock is held; `roles/k3s_common/files/watch.sh`, installed on the masters as `/usr/local/sbin/cutover-watch.sh` | apps `docs/runbooks/storage-vm-{cutover,crashed-create,readonly-fs,restore,upgrade-held}.md`; ansible `docs/maintenance-lock-release.md`, `.github/workflows/storage.yml` (adopts the operation `storage-cutover:storage-restore`) |
@@ -119,7 +121,7 @@ and `infrastructure/system/nfs-provisioner/values.yaml` are copies to be removed
   for that PR and that head. A docs-only PR applies nothing and still needs the label. A re-run of the plan job
   saves a new plan under the same commit and keeps the label: once the plan has been read, re-run no job of that
   plan run; push instead. If `storage_hold_fence` is 0 and the plan replaces a k3s VM or VM 101: add `hold_fence`
-  first, remove it last (apps `docs/runbooks/storage-vm-fencing.md`). terraform `main` requires five checks (the
+  first, remove it last (apps `docs/runbooks/storage-vm-fencing.md`); a joint rebuild of both takes no hold. terraform `main` requires five checks (the
   plan, the format, `maintenance-tests`, `Offline cluster rebuild policy`, `Apply gate`), an up-to-date branch and
   a linear history; force pushes are off on terraform and packer `main`. Approvals stay at 0. The gate runs the
   PR's own copy of the workflow and admins can bypass it, so it guards against mistakes, not against a hostile PR.
