@@ -93,7 +93,7 @@ def evaluate(app, at_or_after, rollout=lambda: None, stale=lambda rev: ""):
     """Return (state, message); state is 'ok', 'wait', 'failed', 'stuck' or 'error'.
 
     at_or_after(sha) -> bool; rollout() -> the ApplicationSet's applicationStatus entry for the app or None;
-    stale(rev) -> '' or why the merge, as of apps revision rev, is not what runs.
+    stale(rev) -> '' or why the merge, as of apps revision rev, is not what runs; None if the live read failed.
     """
     st = app.get("status", {})
     revs = apps_revisions(app)
@@ -113,7 +113,7 @@ def evaluate(app, at_or_after, rollout=lambda: None, stale=lambda rev: ""):
     if sync != "Synced":
         ro = rollout() or {}
         done = [r for r in ro.get("targetRevisions") or [] if len(r) == 40]
-        if ro.get("status") == "Healthy" and sorted(done) == sorted(revs):
+        if phase != "Running" and ro.get("status") == "Healthy" and sorted(done) == sorted(revs):
             return "stuck", (f"{desc}: RollingSync step {ro.get('step', '?')} already counts this revision as done, "
                              "so nothing will sync it (stale render or drift); sync the app by hand")
         return "wait", desc
@@ -122,6 +122,8 @@ def evaluate(app, at_or_after, rollout=lambda: None, stale=lambda rev: ""):
     if health != "Healthy":
         return "wait", desc
     why = stale(revs[0])
+    if why is None:
+        return "wait", f"{desc}: cannot read the app's live workloads to check the merge's images"
     if why:
         return "stuck", (f"{desc}: Argo reports Synced but {why}; Argo compared a stale render and RollingSync "
                          "will not roll it; hard-refresh, then sync the app by hand")
@@ -174,7 +176,7 @@ WORKLOADS = {"Deployment", "StatefulSet", "DaemonSet", "CronJob"}
 
 
 def live_images(app):
-    """Images in the pod templates of the app's live workloads (kubectl, not Argo's cache)."""
+    """Images in the pod templates of the app's live workloads (kubectl, not Argo's cache); None if a read fails."""
     by_ns = {}
     for r in app.get("status", {}).get("resources", []):
         if r.get("kind") in WORKLOADS and r.get("namespace"):
@@ -182,6 +184,8 @@ def live_images(app):
     out = set()
     for ns, names in by_ns.items():
         got, _ = kget("-n", ns, *names)
+        if got is None:
+            return None
         for item in (got or {}).get("items", [got] if got and "spec" in got else []):
             spec = item.get("spec", {})
             pod = (spec.get("jobTemplate", {}).get("spec", spec)).get("template", {}).get("spec", {})
@@ -197,7 +201,10 @@ def make_stale(app, merge):
             diff = git("diff", "-U0", f"{merge}^", rev, "--", *paths).stdout if paths else ""
             cache[rev] = image_changes(diff)
         added, removed = cache[rev]
-        return stale_images(added, removed, live_images(app)) if added and removed else ""
+        if not (added and removed):
+            return ""
+        live = live_images(app)
+        return None if live is None else stale_images(added, removed, live)
     return stale
 
 
@@ -224,7 +231,7 @@ def main():
         print(f"ERROR: {merge[:8]} is not on origin/main: pass the merge commit, not the PR head", file=sys.stderr)
         return 2
     at_or_after = make_ancestry(merge)
-    deadline, passes, last, first = time.monotonic() + a.timeout, 0, "", True
+    deadline, passes, stuck, last, first = time.monotonic() + a.timeout, 0, 0, "", True
     while True:
         app, err = get_app(a.app)
         if app is None and first:
@@ -242,7 +249,8 @@ def main():
         if state == "failed":
             print(f"FAILED: {a.app} at merge {merge[:8]}: {msg}")
             return 3
-        if state == "stuck":
+        stuck = stuck + 1 if state == "stuck" else 0
+        if stuck >= 2:  # two polls in a row, like the OK below
             print(f"NOT LIVE: {a.app} at merge {merge[:8]}: {msg}")
             return 4
         passes = passes + 1 if state == "ok" else 0
@@ -302,6 +310,9 @@ def self_test():
         ("ntfy: OutOfSync after refresh, RollingSync done", out_of_sync, "stuck", {"rollout": done([NEW, NEW])}),
         ("OutOfSync, RollingSync waiting to roll it", out_of_sync, "wait", {"rollout": waiting}),
         ("OutOfSync, RollingSync done at an older revision", out_of_sync, "wait", {"rollout": done([OLD, OLD])}),
+        ("OutOfSync, RollingSync done, sync Running", multi(NEW, sync="OutOfSync", phase="Running", op_rev=OP_OLD),
+         "wait", {"rollout": done([NEW, NEW])}),
+        ("live workloads unreadable", multi(NEW, op_rev=OP_OLD), "wait", {"stale": lambda rev: None}),
         ("ntfy after the hand sync: new image runs", multi(NEW), "ok", {"stale": lambda rev: stale_images(*ntfy_changes, live_new)}),
     ]
     bad = 0
