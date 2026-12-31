@@ -136,7 +136,9 @@ and `infrastructure/system/nfs-provisioner/values.yaml` are copies to be removed
   Lock handling runs on the runner, which holds the lock state.
 - **Post-merge Argo wait:** after every apps merge, wait with `~/Projects/homelab/argo-wait-synced.py <app> <merge-sha>`
   (a symlink to `.github` `scripts/argo-wait-synced.py`; exit 0 synced and Healthy, 1 timeout, 2 bad app or commit,
-  3 sync failed). Pass the merge commit on `main`, not the PR head. A brand-new app gives exit 2 until the
+  3 sync failed, 4 not live: sync by hand). Exit 4 means Argo called a stale render Synced (an image the merge
+  removed still runs in the app's live workloads and one it added does not) or the app is OutOfSync while RollingSync
+  counts that revision as done; RollingSync rolls again only on a new revision (apps#2159, 2026-12-31). Pass the merge commit on `main`, not the PR head. A brand-new app gives exit 2 until the
   ApplicationSet creates it: retry. Don't write your own: jq isn't installed, multi-source apps leave
   `.status.sync.revision` empty, Argo reports the newest `main` (check ancestry, not equality), and the image field is
   a bare sha256. Its default timeout is 900 s, above the Bash tool's 120 s: run it in the background or pass a Bash
